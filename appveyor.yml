@@ -1,0 +1,128 @@
+# AppVeyor CI/CD configuration for WFP_IPSEC
+# Copyright 2025 - Licensed under Apache 2.0
+
+version: 1.0.{build}
+
+image: Visual Studio 2022
+
+# Build configuration
+configuration:
+  - Release
+  - Debug
+
+# Build platforms
+platform:
+  - x64
+  - Win32
+  - ARM64
+
+# Environment variables
+environment:
+  matrix:
+    - CMAKE_GENERATOR: "Visual Studio 17 2022"
+
+# Clone settings
+clone_depth: 1
+clone_folder: C:\projects\wfp-ipsec
+
+# Cache CMake build directories
+cache:
+  - C:\projects\wfp-ipsec\build -> appveyor.yml
+
+# Install dependencies
+install:
+  - cmd: cmake --version
+  - cmd: echo Building for %PLATFORM% - %CONFIGURATION%
+
+# Build script
+build_script:
+  - cmd: |
+      echo Starting build for %PLATFORM%
+      mkdir build\%PLATFORM%
+      cd build\%PLATFORM%
+
+      if "%PLATFORM%"=="Win32" (
+        cmake ..\.. -G "%CMAKE_GENERATOR%" -A Win32
+      ) else if "%PLATFORM%"=="x64" (
+        cmake ..\.. -G "%CMAKE_GENERATOR%" -A x64
+      ) else if "%PLATFORM%"=="ARM64" (
+        cmake ..\.. -G "%CMAKE_GENERATOR%" -A ARM64
+      )
+
+      cmake --build . --config %CONFIGURATION% -- /maxcpucount /verbosity:minimal
+
+      cd ..\..
+
+# Test script (placeholder - add tests if needed)
+test_script:
+  - cmd: echo Tests would run here
+
+# Artifacts to collect
+artifacts:
+  - path: build\$(PLATFORM)\bin\$(CONFIGURATION)\*.exe
+    name: WFP_IPSEC_$(PLATFORM)_$(CONFIGURATION)
+  - path: build\$(PLATFORM)\bin\$(CONFIGURATION)\*.pdb
+    name: WFP_IPSEC_Symbols_$(PLATFORM)_$(CONFIGURATION)
+
+# Create installer on Release x64 build only
+after_build:
+  - ps: |
+      if ($env:CONFIGURATION -eq "Release" -and $env:PLATFORM -eq "x64") {
+        Write-Host "Creating installer..."
+        if (Test-Path "C:\Program Files (x86)\NSIS\makensis.exe") {
+          & "C:\Program Files (x86)\NSIS\makensis.exe" installer.nsi
+          if ($LASTEXITCODE -eq 0) {
+            Write-Host "Installer created successfully"
+          } else {
+            Write-Host "Installer creation failed with exit code $LASTEXITCODE"
+          }
+        } else {
+          Write-Host "NSIS not found, skipping installer creation"
+        }
+      }
+
+# Deployment configuration (optional)
+deploy:
+  - provider: GitHub
+    release: v$(APPVEYOR_BUILD_VERSION)
+    description: 'Automated release from AppVeyor'
+    auth_token:
+      secure: YOUR_ENCRYPTED_GITHUB_TOKEN_HERE
+    artifact: /.*\.exe/
+    draft: true
+    prerelease: false
+    on:
+      branch: main
+      PLATFORM: x64
+      CONFIGURATION: Release
+      APPVEYOR_REPO_TAG: true
+
+# Notifications
+notifications:
+  - provider: Email
+    to:
+      - build@example.com
+    on_build_success: false
+    on_build_failure: true
+    on_build_status_changed: true
+
+# Build matrix configuration
+matrix:
+  fast_finish: true
+  allow_failures:
+    - platform: ARM64  # ARM64 builds may fail if cross-compilation tools not available
+
+# Branches to build
+branches:
+  only:
+    - main
+    - master
+    - develop
+
+# Skip builds for documentation-only changes
+skip_commits:
+  files:
+    - '**/*.md'
+    - LICENSE
+    - .gitignore
+  message: /\[skip ci\]/

@@ -1,0 +1,57 @@
+# Build directories
+build/
+out/
+bin/
+lib/
+*.dir/
+
+# Documentation (generated)
+docs/html/
+docs/latex/
+docs/xml/
+
+# Visual Studio files
+.vs/
+*.vcxproj.user
+*.suo
+*.sdf
+*.opensdf
+*.VC.db
+*.VC.opendb
+
+# CMake generated files
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+!CMakeLists.txt
+!cmake/*.cmake
+
+# Compiled files
+*.obj
+*.o
+*.dll
+*.lib
+*.exp
+*.pdb
+*.ilk
+*.log
+
+# Exclude installers from git (generated files)
+# *.exe  # Commented - keep executables for release
+# *.msi  # Commented - keep MSI for release
+
+# Installer build artifacts
+*.wixobj
+*.wixpdb
+
+# IDE files
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS files
+Thumbs.db
+Desktop.ini

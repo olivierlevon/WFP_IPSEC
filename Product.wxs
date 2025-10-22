@@ -1,0 +1,290 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!--
+  WiX Installer for WFP_IPSEC
+  Copyright 2025 - Licensed under Apache 2.0
+
+  This WiX source file creates an MSI installer with feature selection:
+  - Client application (optional)
+  - Server application (optional)
+  - Source code (optional)
+  - Documentation (always installed)
+-->
+<Wix xmlns="http://wixtoolset.org/schemas/v4/wxs"
+     xmlns:util="http://wixtoolset.org/schemas/v4/wxs/util"
+     xmlns:fw="http://wixtoolset.org/schemas/v4/wxs/firewall">
+
+  <?define ProductName = "WFP IPsec Network Communication" ?>
+  <?define ProductVersion = "1.0.0" ?>
+  <?define Manufacturer = "WFP_IPSEC Project" ?>
+  <?define UpgradeCode = "12345678-1234-1234-1234-123456789012" ?>
+
+  <Package Name="$(var.ProductName)"
+           Version="$(var.ProductVersion)"
+           Manufacturer="$(var.Manufacturer)"
+           UpgradeCode="$(var.UpgradeCode)"
+           Language="1033"
+           InstallerVersion="500"
+           Compressed="yes"
+           Scope="perMachine">
+
+    <!-- Require Windows 10 or later -->
+    <Launch Condition="Installed OR (VersionNT >= 603)"
+            Message="This application requires Windows 10 or later." />
+
+    <!-- Require administrator privileges -->
+    <Launch Condition="Privileged"
+            Message="This application requires administrator privileges to install." />
+
+    <!-- Upgrade handling -->
+    <MajorUpgrade DowngradeErrorMessage="A newer version of [ProductName] is already installed." />
+
+    <!-- Media -->
+    <Media Id="1" Cabinet="product.cab" EmbedCab="yes" CompressionLevel="high" />
+
+    <!-- Icons (optional - comment out if icon.ico doesn't exist) -->
+    <!--
+    <Icon Id="ProductIcon" SourceFile="$(var.SolutionDir)\icon.ico" />
+    <Property Id="ARPPRODUCTICON" Value="ProductIcon" />
+    -->
+    <Property Id="ARPHELPLINK" Value="https://github.com/yourusername/wfp-ipsec" />
+    <Property Id="ARPURLINFOABOUT" Value="https://github.com/yourusername/wfp-ipsec" />
+
+    <!-- UI Configuration - Using minimal UI for now -->
+    <Property Id="WIXUI_INSTALLDIR" Value="INSTALLFOLDER" />
+    <UI />
+
+    <!-- Custom license - Commented out for basic build -->
+    <!-- <WixVariable Id="WixUILicenseRtf" Value="license.rtf" /> -->
+
+    <!-- Directory Structure -->
+    <StandardDirectory Id="ProgramFiles64Folder">
+      <Directory Id="INSTALLFOLDER" Name="WFP_IPSEC">
+        <!-- Binaries subdirectory -->
+        <Directory Id="BinFolder" Name="bin" />
+
+        <!-- Source code subdirectory -->
+        <Directory Id="SourceFolder" Name="src">
+          <Directory Id="SourceIncludeFolder" Name="include" />
+        </Directory>
+
+        <!-- Documentation subdirectory -->
+        <Directory Id="DocsFolder" Name="docs" />
+      </Directory>
+    </StandardDirectory>
+
+    <!-- Start Menu -->
+    <StandardDirectory Id="ProgramMenuFolder">
+      <Directory Id="ApplicationProgramsFolder" Name="WFP IPsec" />
+    </StandardDirectory>
+
+    <!-- Desktop -->
+    <StandardDirectory Id="DesktopFolder" />
+
+    <!-- Features -->
+    <Feature Id="ProductFeature"
+             Title="$(var.ProductName)"
+             Level="1"
+             Display="expand"
+             ConfigurableDirectory="INSTALLFOLDER">
+
+      <!-- Server Application Feature -->
+      <Feature Id="ServerFeature"
+               Title="Server Application"
+               Description="IPsec server application (requires administrator privileges to run)"
+               Level="1"
+               AllowAdvertise="no">
+        <ComponentGroupRef Id="ServerComponents" />
+        <ComponentGroupRef Id="ServerShortcuts" />
+      </Feature>
+
+      <!-- Client Application Feature -->
+      <Feature Id="ClientFeature"
+               Title="Client Application"
+               Description="IPsec client application"
+               Level="1"
+               AllowAdvertise="no">
+        <ComponentGroupRef Id="ClientComponents" />
+        <ComponentGroupRef Id="ClientShortcuts" />
+      </Feature>
+
+      <!-- Documentation Feature (always installed) -->
+      <Feature Id="DocumentationFeature"
+               Title="Documentation"
+               Description="User guide, help files, and license"
+               Level="1"
+               AllowAdvertise="no">
+        <ComponentGroupRef Id="DocumentationComponents" />
+      </Feature>
+
+      <!-- Source Code Feature (optional) -->
+      <Feature Id="SourceCodeFeature"
+               Title="Source Code"
+               Description="C source code, headers, and build scripts"
+               Level="4"
+               AllowAdvertise="no">
+        <ComponentGroupRef Id="SourceCodeComponents" />
+      </Feature>
+
+      <!-- Firewall Rules Feature (optional) -->
+      <Feature Id="FirewallFeature"
+               Title="Firewall Configuration"
+               Description="Add Windows Firewall rules for server and client"
+               Level="4"
+               AllowAdvertise="no">
+        <ComponentGroupRef Id="FirewallComponents" />
+      </Feature>
+    </Feature>
+
+    <!-- Components -->
+
+    <!-- Server Components -->
+    <ComponentGroup Id="ServerComponents" Directory="BinFolder">
+      <Component Id="ServerExecutable" Guid="11111111-1111-1111-1111-111111111111" Bitness="always64">
+        <File Id="ServerEXE"
+              Source="$(var.SolutionDir)\build\x64\bin\Release\server_x64.exe"
+              KeyPath="yes"
+              Checksum="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Client Components -->
+    <ComponentGroup Id="ClientComponents" Directory="BinFolder">
+      <Component Id="ClientExecutable" Guid="22222222-2222-2222-2222-222222222222" Bitness="always64">
+        <File Id="ClientEXE"
+              Source="$(var.SolutionDir)\build\x64\bin\Release\client_x64.exe"
+              KeyPath="yes"
+              Checksum="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Documentation Components -->
+    <ComponentGroup Id="DocumentationComponents" Directory="DocsFolder">
+      <Component Id="ReadmeFile" Guid="33333333-3333-3333-3333-333333333333" Bitness="always64">
+        <File Id="ReadmeMD" Source="$(var.SolutionDir)\README.md" KeyPath="yes" />
+      </Component>
+      <Component Id="HelpFile" Guid="44444444-4444-4444-4444-444444444444" Bitness="always64">
+        <File Id="HelpMD" Source="$(var.SolutionDir)\HELP.md" KeyPath="yes" />
+      </Component>
+      <Component Id="LicenseFile" Guid="55555555-5555-5555-5555-555555555555" Bitness="always64">
+        <File Id="LicenseTXT" Source="$(var.SolutionDir)\LICENSE" KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Source Code Components -->
+    <ComponentGroup Id="SourceCodeComponents">
+      <!-- Source files -->
+      <Component Id="SourceFiles" Directory="SourceFolder" Guid="66666666-6666-6666-6666-666666666666" Bitness="always64">
+        <File Id="ServerC" Source="$(var.SolutionDir)\src\server.c" KeyPath="yes" />
+        <File Id="ClientC" Source="$(var.SolutionDir)\src\client.c" />
+        <File Id="CommonC" Source="$(var.SolutionDir)\src\common.c" />
+        <File Id="IpsecWfpC" Source="$(var.SolutionDir)\src\ipsec_wfp.c" />
+      </Component>
+
+      <!-- Header files -->
+      <Component Id="HeaderFiles" Directory="SourceIncludeFolder" Guid="77777777-7777-7777-7777-777777777777" Bitness="always64">
+        <File Id="CommonH" Source="$(var.SolutionDir)\include\common.h" KeyPath="yes" />
+        <File Id="IpsecWfpH" Source="$(var.SolutionDir)\include\ipsec_wfp.h" />
+      </Component>
+
+      <!-- Build scripts -->
+      <Component Id="BuildScripts" Directory="INSTALLFOLDER" Guid="88888888-8888-8888-8888-888888888888" Bitness="always64">
+        <File Id="CMakeLists" Source="$(var.SolutionDir)\CMakeLists.txt" KeyPath="yes" />
+        <File Id="SolutionFile" Source="$(var.SolutionDir)\WFP_IPSEC.sln" />
+        <File Id="ServerVcxproj" Source="$(var.SolutionDir)\server.vcxproj" />
+        <File Id="ClientVcxproj" Source="$(var.SolutionDir)\client.vcxproj" />
+        <File Id="BuildX64" Source="$(var.SolutionDir)\build-x64.bat" />
+        <File Id="BuildX86" Source="$(var.SolutionDir)\build-x86.bat" />
+        <File Id="BuildARM64" Source="$(var.SolutionDir)\build-arm64.bat" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Firewall Components -->
+    <ComponentGroup Id="FirewallComponents">
+      <Component Id="ServerFirewallRule" Directory="INSTALLFOLDER" Guid="99999999-9999-9999-9999-999999999999" Bitness="always64">
+        <fw:FirewallException Id="ServerFirewall"
+                              Name="WFP IPsec Server"
+                              Program="[BinFolder]server_x64.exe"
+                              Scope="any"
+                              IgnoreFailure="yes"
+                              Profile="all" />
+      </Component>
+      <Component Id="ClientFirewallRule" Directory="INSTALLFOLDER" Guid="AAAAAAAA-AAAA-AAAA-AAAA-AAAAAAAAAAAA" Bitness="always64">
+        <fw:FirewallException Id="ClientFirewall"
+                              Name="WFP IPsec Client"
+                              Program="[BinFolder]client_x64.exe"
+                              Scope="any"
+                              IgnoreFailure="yes"
+                              Profile="all" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Shortcuts -->
+
+    <!-- Server Shortcuts -->
+    <ComponentGroup Id="ServerShortcuts" Directory="ApplicationProgramsFolder">
+      <Component Id="ServerStartMenuShortcut" Guid="BBBBBBBB-BBBB-BBBB-BBBB-BBBBBBBBBBBB" Bitness="always64">
+        <Shortcut Id="ServerStartMenuShortcut"
+                  Name="WFP IPsec Server (Run as Admin)"
+                  Description="IPsec Server Application - Requires Administrator"
+                  Target="[BinFolder]server_x64.exe"
+                  WorkingDirectory="BinFolder">
+          <ShortcutProperty Key="System.AppUserModel.StartPinOption" Value="1" />
+        </Shortcut>
+        <RemoveFolder Id="RemoveServerStartMenuShortcut" Directory="ApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\$(var.Manufacturer)\$(var.ProductName)"
+                       Name="ServerInstalled"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+
+      <Component Id="ServerDesktopShortcut" Directory="DesktopFolder" Guid="CCCCCCCC-CCCC-CCCC-CCCC-CCCCCCCCCCCC" Bitness="always64">
+        <Shortcut Id="ServerDesktopShortcut"
+                  Name="WFP IPsec Server"
+                  Description="IPsec Server Application - Requires Administrator"
+                  Target="[BinFolder]server_x64.exe"
+                  WorkingDirectory="BinFolder" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\$(var.Manufacturer)\$(var.ProductName)"
+                       Name="ServerDesktopShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+    <!-- Client Shortcuts -->
+    <ComponentGroup Id="ClientShortcuts" Directory="ApplicationProgramsFolder">
+      <Component Id="ClientStartMenuShortcut" Guid="DDDDDDDD-DDDD-DDDD-DDDD-DDDDDDDDDDDD" Bitness="always64">
+        <Shortcut Id="ClientStartMenuShortcut"
+                  Name="WFP IPsec Client"
+                  Description="IPsec Client Application"
+                  Target="[BinFolder]client_x64.exe"
+                  WorkingDirectory="BinFolder" />
+        <RemoveFolder Id="RemoveClientStartMenuShortcut" Directory="ApplicationProgramsFolder" On="uninstall" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\$(var.Manufacturer)\$(var.ProductName)"
+                       Name="ClientInstalled"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+
+      <Component Id="ClientDesktopShortcut" Directory="DesktopFolder" Guid="EEEEEEEE-EEEE-EEEE-EEEE-EEEEEEEEEEEE" Bitness="always64">
+        <Shortcut Id="ClientDesktopShortcut"
+                  Name="WFP IPsec Client"
+                  Description="IPsec Client Application"
+                  Target="[BinFolder]client_x64.exe"
+                  WorkingDirectory="BinFolder" />
+        <RegistryValue Root="HKCU"
+                       Key="Software\$(var.Manufacturer)\$(var.ProductName)"
+                       Name="ClientDesktopShortcut"
+                       Type="integer"
+                       Value="1"
+                       KeyPath="yes" />
+      </Component>
+    </ComponentGroup>
+
+  </Package>
+</Wix>

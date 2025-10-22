@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+  Visual Studio Debugger Visualizations for Winsock/Network Structures
+  Copyright 2025 - Licensed under Apache License 2.0
+
+  This .natvis file provides enhanced debugging visualizations for common
+  Windows networking structures used in the WFP_IPSEC project.
+
+  Supported structures:
+  - sockaddr, sockaddr_in, sockaddr_in6, sockaddr_storage
+  - in_addr, in6_addr
+  - SOCKET handles
+  - addrinfo chains
+-->
+<AutoVisualizer xmlns="http://schemas.microsoft.com/vstudio/debugger/natvis/2010">
+
+  <!-- IPv4 Address (in_addr) -->
+  <Type Name="in_addr">
+    <DisplayString>{S_un.S_un_b.s_b1,d}.{S_un.S_un_b.s_b2,d}.{S_un.S_un_b.s_b3,d}.{S_un.S_un_b.s_b4,d}</DisplayString>
+    <Expand>
+      <Item Name="[decimal]">{S_un.S_un_b.s_b1,d}.{S_un.S_un_b.s_b2,d}.{S_un.S_un_b.s_b3,d}.{S_un.S_un_b.s_b4,d}</Item>
+      <Item Name="[hex]">0x{S_un.S_addr,X}</Item>
+      <Item Name="[bytes]">({S_un.S_un_b.s_b1,d}, {S_un.S_un_b.s_b2,d}, {S_un.S_un_b.s_b3,d}, {S_un.S_un_b.s_b4,d})</Item>
+    </Expand>
+  </Type>
+
+  <!-- IPv6 Address (in6_addr) -->
+  <Type Name="in6_addr">
+    <DisplayString Condition="u.Byte[0]==0 &amp;&amp; u.Byte[1]==0 &amp;&amp; u.Byte[2]==0 &amp;&amp; u.Byte[3]==0 &amp;&amp; u.Byte[4]==0 &amp;&amp; u.Byte[5]==0 &amp;&amp; u.Byte[6]==0 &amp;&amp; u.Byte[7]==0 &amp;&amp; u.Byte[8]==0 &amp;&amp; u.Byte[9]==0 &amp;&amp; u.Byte[10]==0 &amp;&amp; u.Byte[11]==0 &amp;&amp; u.Byte[12]==0 &amp;&amp; u.Byte[13]==0 &amp;&amp; u.Byte[14]==0 &amp;&amp; u.Byte[15]==1">::1 (IPv6 loopback)</DisplayString>
+    <DisplayString Condition="u.Byte[0]==0 &amp;&amp; u.Byte[1]==0 &amp;&amp; u.Byte[2]==0 &amp;&amp; u.Byte[3]==0 &amp;&amp; u.Byte[4]==0 &amp;&amp; u.Byte[5]==0 &amp;&amp; u.Byte[6]==0 &amp;&amp; u.Byte[7]==0 &amp;&amp; u.Byte[8]==0 &amp;&amp; u.Byte[9]==0 &amp;&amp; u.Byte[10]==0xff &amp;&amp; u.Byte[11]==0xff">::ffff:{u.Byte[12],d}.{u.Byte[13],d}.{u.Byte[14],d}.{u.Byte[15],d} (IPv4-mapped)</DisplayString>
+    <DisplayString>{u.Word[0],Xb}:{u.Word[1],Xb}:{u.Word[2],Xb}:{u.Word[3],Xb}:{u.Word[4],Xb}:{u.Word[5],Xb}:{u.Word[6],Xb}:{u.Word[7],Xb}</DisplayString>
+    <Expand>
+      <Item Name="[full]">{u.Word[0],Xb}:{u.Word[1],Xb}:{u.Word[2],Xb}:{u.Word[3],Xb}:{u.Word[4],Xb}:{u.Word[5],Xb}:{u.Word[6],Xb}:{u.Word[7],Xb}</Item>
+      <ArrayItems>
+        <Size>16</Size>
+        <ValuePointer>u.Byte</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <!-- IPv4 Socket Address (sockaddr_in) -->
+  <Type Name="sockaddr_in">
+    <DisplayString Condition="sin_family==2">{sin_addr} : {((sin_port &amp; 0xFF) &lt;&lt; 8) | ((sin_port &gt;&gt; 8) &amp; 0xFF),d} (IPv4)</DisplayString>
+    <DisplayString>Invalid AF family {sin_family,d}</DisplayString>
+    <Expand>
+      <Item Name="[family]">sin_family</Item>
+      <Item Name="[address]">sin_addr</Item>
+      <Item Name="[port]">((sin_port &amp; 0xFF) &lt;&lt; 8) | ((sin_port &gt;&gt; 8) &amp; 0xFF)</Item>
+      <Item Name="[port hex]">((sin_port &amp; 0xFF) &lt;&lt; 8) | ((sin_port &gt;&gt; 8) &amp; 0xFF),X</Item>
+    </Expand>
+  </Type>
+
+  <!-- IPv6 Socket Address (sockaddr_in6) -->
+  <Type Name="sockaddr_in6">
+    <DisplayString Condition="sin6_family==23">[{sin6_addr}] : {((sin6_port &amp; 0xFF) &lt;&lt; 8) | ((sin6_port &gt;&gt; 8) &amp; 0xFF),d} (IPv6)</DisplayString>
+    <DisplayString>Invalid AF family {sin6_family,d}</DisplayString>
+    <Expand>
+      <Item Name="[family]">sin6_family</Item>
+      <Item Name="[address]">sin6_addr</Item>
+      <Item Name="[port]">((sin6_port &amp; 0xFF) &lt;&lt; 8) | ((sin6_port &gt;&gt; 8) &amp; 0xFF)</Item>
+      <Item Name="[flow info]">sin6_flowinfo</Item>
+      <Item Name="[scope id]">sin6_scope_id</Item>
+    </Expand>
+  </Type>
+
+  <!-- Generic Socket Address (sockaddr) -->
+  <Type Name="sockaddr">
+    <DisplayString Condition="sa_family==2">IPv4: {*(sockaddr_in*)this}</DisplayString>
+    <DisplayString Condition="sa_family==23">IPv6: {*(sockaddr_in6*)this}</DisplayString>
+    <DisplayString Condition="sa_family==0">Uninitialized (AF_UNSPEC)</DisplayString>
+    <DisplayString>Unknown family: {sa_family,d}</DisplayString>
+    <Expand>
+      <Item Name="[family]">sa_family</Item>
+      <ExpandedItem Condition="sa_family==2">*(sockaddr_in*)this</ExpandedItem>
+      <ExpandedItem Condition="sa_family==23">*(sockaddr_in6*)this</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <!-- Socket Address Storage (sockaddr_storage) -->
+  <Type Name="sockaddr_storage">
+    <DisplayString Condition="ss_family==2">IPv4: {*(sockaddr_in*)this}</DisplayString>
+    <DisplayString Condition="ss_family==23">IPv6: {*(sockaddr_in6*)this}</DisplayString>
+    <DisplayString Condition="ss_family==0">Uninitialized (AF_UNSPEC)</DisplayString>
+    <DisplayString>Unknown family: {ss_family,d}</DisplayString>
+    <Expand>
+      <Item Name="[family]">ss_family</Item>
+      <ExpandedItem Condition="ss_family==2">*(sockaddr_in*)this</ExpandedItem>
+      <ExpandedItem Condition="ss_family==23">*(sockaddr_in6*)this</ExpandedItem>
+    </Expand>
+  </Type>
+
+  <!-- SOCKET Handle -->
+  <Type Name="SOCKET">
+    <DisplayString Condition="(unsigned __int64)(*this)==0xFFFFFFFFFFFFFFFF">INVALID_SOCKET</DisplayString>
+    <DisplayString Condition="(unsigned __int64)(*this)==0">Uninitialized SOCKET (0)</DisplayString>
+    <DisplayString>Socket handle: {*this}</DisplayString>
+  </Type>
+
+  <!-- Address Info Chain (addrinfo) -->
+  <Type Name="addrinfo">
+    <DisplayString Condition="ai_family==2 &amp;&amp; ai_socktype==1 &amp;&amp; ai_protocol==6">IPv4 TCP: {*(sockaddr_in*)ai_addr}</DisplayString>
+    <DisplayString Condition="ai_family==2 &amp;&amp; ai_socktype==2 &amp;&amp; ai_protocol==17">IPv4 UDP: {*(sockaddr_in*)ai_addr}</DisplayString>
+    <DisplayString Condition="ai_family==23 &amp;&amp; ai_socktype==1 &amp;&amp; ai_protocol==6">IPv6 TCP: {*(sockaddr_in6*)ai_addr}</DisplayString>
+    <DisplayString Condition="ai_family==23 &amp;&amp; ai_socktype==2 &amp;&amp; ai_protocol==17">IPv6 UDP: {*(sockaddr_in6*)ai_addr}</DisplayString>
+    <DisplayString>Family={ai_family} Type={ai_socktype} Proto={ai_protocol}</DisplayString>
+    <Expand>
+      <Item Name="[flags]">ai_flags,X</Item>
+      <Item Name="[family]" Condition="ai_family==2">AF_INET (IPv4)</Item>
+      <Item Name="[family]" Condition="ai_family==23">AF_INET6 (IPv6)</Item>
+      <Item Name="[family]" Condition="ai_family==0">AF_UNSPEC</Item>
+      <Item Name="[family]" Condition="ai_family!=2 &amp;&amp; ai_family!=23 &amp;&amp; ai_family!=0">ai_family</Item>
+      <Item Name="[socktype]" Condition="ai_socktype==1">SOCK_STREAM</Item>
+      <Item Name="[socktype]" Condition="ai_socktype==2">SOCK_DGRAM</Item>
+      <Item Name="[socktype]" Condition="ai_socktype!=1 &amp;&amp; ai_socktype!=2">ai_socktype</Item>
+      <Item Name="[protocol]" Condition="ai_protocol==6">IPPROTO_TCP</Item>
+      <Item Name="[protocol]" Condition="ai_protocol==17">IPPROTO_UDP</Item>
+      <Item Name="[protocol]" Condition="ai_protocol!=6 &amp;&amp; ai_protocol!=17">ai_protocol</Item>
+      <Item Name="[address]" Condition="ai_addr!=0 &amp;&amp; ai_family==2">*(sockaddr_in*)ai_addr</Item>
+      <Item Name="[address]" Condition="ai_addr!=0 &amp;&amp; ai_family==23">*(sockaddr_in6*)ai_addr</Item>
+      <Item Name="[canonical name]" Condition="ai_canonname!=0">ai_canonname,s</Item>
+      <Item Name="[next]" Condition="ai_next!=0">ai_next</Item>
+    </Expand>
+  </Type>
+
+  <!-- WSADATA structure -->
+  <Type Name="WSAData">
+    <DisplayString>Winsock {wHighVersion &gt;&gt; 8}.{wHighVersion &amp; 0xFF} (requested: {wVersion &gt;&gt; 8}.{wVersion &amp; 0xFF})</DisplayString>
+    <Expand>
+      <Item Name="[version]">{wVersion &gt;&gt; 8}.{wVersion &amp; 0xFF}</Item>
+      <Item Name="[high version]">{wHighVersion &gt;&gt; 8}.{wHighVersion &amp; 0xFF}</Item>
+      <Item Name="[max sockets]">iMaxSockets</Item>
+      <Item Name="[max udp dg]">iMaxUdpDg</Item>
+      <Item Name="[description]">szDescription,s</Item>
+      <Item Name="[system status]">szSystemStatus,s</Item>
+    </Expand>
+  </Type>
+
+  <!-- fd_set (socket set for select) -->
+  <Type Name="fd_set">
+    <DisplayString>fd_set with {fd_count} socket(s)</DisplayString>
+    <Expand>
+      <Item Name="[count]">fd_count</Item>
+      <ArrayItems>
+        <Size>fd_count</Size>
+        <ValuePointer>fd_array</ValuePointer>
+      </ArrayItems>
+    </Expand>
+  </Type>
+
+  <!-- timeval structure -->
+  <Type Name="timeval">
+    <DisplayString>{tv_sec}.{tv_usec,d6} seconds</DisplayString>
+    <Expand>
+      <Item Name="[seconds]">tv_sec</Item>
+      <Item Name="[microseconds]">tv_usec</Item>
+      <Item Name="[total ms]">(tv_sec * 1000) + (tv_usec / 1000)</Item>
+    </Expand>
+  </Type>
+
+</AutoVisualizer>
